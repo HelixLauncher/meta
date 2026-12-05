@@ -4,9 +4,11 @@
  * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-use std::{collections::BTreeSet, fs, path::Path};
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::{cmp, fs};
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{Context, Result, ensure};
 
 use helixlauncher_meta as helix;
 use lazy_static::lazy_static;
@@ -29,7 +31,7 @@ pub fn process() -> Result<()> {
 		index.push(component.into());
 	}
 
-	index.sort_by(|x, y| y.release_time.cmp(&x.release_time));
+	index.sort_by_key(|x| cmp::Reverse(x.release_time));
 
 	fs::write(
 		out_base.join("index.json"),

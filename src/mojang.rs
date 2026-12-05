@@ -6,9 +6,10 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
-use std::{fs, path::Path};
+use std::path::Path;
+use std::{cmp, fs};
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{Context, Result, bail, ensure};
 use chrono::{DateTime, Utc};
 use data_encoding::HEXLOWER;
 use futures::{StreamExt, TryStreamExt};
@@ -17,9 +18,9 @@ use indexmap::{IndexMap, IndexSet};
 use lazy_static::lazy_static;
 use maven_version::Maven3ArtifactVersion;
 use regex::{Captures, Regex};
-use serde::de::IgnoredAny;
 use serde::Deserialize;
-use serde_with::{serde_as, OneOrMany};
+use serde::de::IgnoredAny;
+use serde_with::{OneOrMany, serde_as};
 use sha1::{Digest, Sha1};
 
 use helixlauncher_meta as helix;
@@ -246,10 +247,10 @@ mod rules {
 					if os.version.is_some() {
 						return Err(Error::UnsupportedFeature("os.version"));
 					}
-					if let Some(osname) = os.name {
-						if osname != current_os {
-							continue;
-						}
+					if let Some(osname) = os.name
+						&& osname != current_os
+					{
+						continue;
 					}
 				}
 				if rule.features.is_some() {
@@ -325,7 +326,7 @@ pub fn process() -> Result<()> {
 		index.push(component.into());
 	}
 
-	index.sort_by(|x, y| y.release_time.cmp(&x.release_time));
+	index.sort_by_key(|x| cmp::Reverse(x.release_time));
 
 	fs::write(
 		out_base.join("index.json"),
@@ -395,44 +396,44 @@ pub fn process_version(
 				changed_log4j = true;
 			}
 			let log4j_url = |maven: &str, module: &str, version: &str| {
-				format!("https://{maven}/org/apache/logging/log4j/{module}/{version}/{module}-{version}.jar")
+				format!(
+					"https://{maven}/org/apache/logging/log4j/{module}/{version}/{module}-{version}.jar"
+				)
 			};
-			if changed_log4j {
-				if let Some(artifact) = &mut library.downloads.artifact {
-					artifact.url = log4j_url(
-						if library.name.version == "2.17.0" {
-							"libraries.minecraft.net"
-						} else {
-							"files.helixlauncher.dev/maven"
-						},
-						&library.name.artifact,
-						&library.name.version,
-					);
-					(artifact.sha1, artifact.size) =
-						match (&*library.name.artifact, &*library.name.version) {
-							("log4j-core", "2.17.0") => (
-								String::from("fe6e7a32c1228884b9691a744f953a55d0dd8ead"),
-								1789339,
-							),
-							("log4j-slf4j18-impl", "2.17.0") => (
-								String::from("bd7f6c0b9224dd214afb4e684957e2349b529a8d"),
-								21244,
-							),
-							("log4j-api", "2.17.0") => (
-								String::from("bbd791e9c8c9421e45337c4fe0a10851c086e36c"),
-								301776,
-							),
-							("log4j-core", "2.0-beta9") => (
-								String::from("db59ef51488f7ea6a2fd1a0bd8d862cf95f02b7a"),
-								677741,
-							),
-							("log4j-core", "2.0-rc2") => (
-								String::from("4ffd3e05eebaf965199d0b54d3cd8f8e342c9c08"),
-								765649,
-							),
-							_ => todo!("{}", library.name),
-						}
-				}
+			if changed_log4j && let Some(artifact) = &mut library.downloads.artifact {
+				artifact.url = log4j_url(
+					if library.name.version == "2.17.0" {
+						"libraries.minecraft.net"
+					} else {
+						"files.helixlauncher.dev/maven"
+					},
+					&library.name.artifact,
+					&library.name.version,
+				);
+				(artifact.sha1, artifact.size) =
+					match (&*library.name.artifact, &*library.name.version) {
+						("log4j-core", "2.17.0") => (
+							String::from("fe6e7a32c1228884b9691a744f953a55d0dd8ead"),
+							1789339,
+						),
+						("log4j-slf4j18-impl", "2.17.0") => (
+							String::from("bd7f6c0b9224dd214afb4e684957e2349b529a8d"),
+							21244,
+						),
+						("log4j-api", "2.17.0") => (
+							String::from("bbd791e9c8c9421e45337c4fe0a10851c086e36c"),
+							301776,
+						),
+						("log4j-core", "2.0-beta9") => (
+							String::from("db59ef51488f7ea6a2fd1a0bd8d862cf95f02b7a"),
+							677741,
+						),
+						("log4j-core", "2.0-rc2") => (
+							String::from("4ffd3e05eebaf965199d0b54d3cd8f8e342c9c08"),
+							765649,
+						),
+						_ => todo!("{}", library.name),
+					}
 			}
 		}
 		if library.name.group.starts_with("org.lwjgl") {
@@ -529,7 +530,7 @@ pub fn process_version(
 				};
 			if platform
 				.as_ref()
-				.map_or(true, |platform| platform.os.contains(os))
+				.is_none_or(|platform| platform.os.contains(os))
 			{
 				if classifier.contains("${arch}") {
 					process_native(
