@@ -7,10 +7,11 @@
 use std::collections::BTreeSet;
 use std::fmt::Display;
 
-use crate::util::GradleSpecifier;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
-use serde_with::{serde_as, skip_serializing_none, OneOrMany};
+use serde_with::{OneOrMany, serde_as, skip_serializing_none};
+
+use crate::util::GradleSpecifier;
 
 #[derive(Deserialize, Serialize, Debug, Clone, Copy, Hash, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]

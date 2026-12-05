@@ -80,26 +80,14 @@ impl Display for GradleSpecifier {
 	}
 }
 
-cfg_if::cfg_if! {
-	if #[cfg(windows)] {
-		pub const CURRENT_OS: component::OsName = component::OsName::Windows;
-	} else if #[cfg(target_os = "macos")] {
-		pub const CURRENT_OS: component::OsName = component::OsName::Osx;
-	} else if #[cfg(target_os = "linux")] {
-		pub const CURRENT_OS: component::OsName = component::OsName::Linux;
-	} else {
-		compile_error!("Unsupported OS");
-	}
-}
+pub const CURRENT_OS: component::OsName = cfg_select! {
+	windows => component::OsName::Windows,
+	target_os = "macos" => component::OsName::Osx,
+	target_os = "linux" => component::OsName::Linux,
+};
 
-cfg_if::cfg_if! {
-	if #[cfg(target_arch = "x86")] {
-		pub const CURRENT_ARCH: component::Arch = component::Arch::X86;
-	} else if #[cfg(target_arch = "x86_64")] {
-		pub const CURRENT_ARCH: component::Arch = component::Arch::X86_64;
-	} else if #[cfg(target_arch = "aarch64")] {
-		pub const CURRENT_ARCH: component::Arch = component::Arch::Arm64;
-	} else {
-		compile_error!("Unsupported CPU architecture");
-	}
-}
+pub const CURRENT_ARCH: component::Arch = cfg_select! {
+	target_arch = "x86" => component::Arch::X86,
+	target_arch = "x86_64" => component::Arch::X86_64,
+	target_arch = "aarch64" => component::Arch::Arm64,
+};

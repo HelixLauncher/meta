@@ -7,25 +7,23 @@
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::LazyLock;
 use std::{cmp, fs};
 
 use anyhow::{Context, Result, bail, ensure};
 use chrono::{DateTime, Utc};
 use data_encoding::HEXLOWER;
 use futures::{StreamExt, TryStreamExt};
-use helix::component::{ConditionFeature, MinecraftArgument};
+use helixlauncher_meta as helix;
+use helixlauncher_meta::component::{ConditionFeature, MinecraftArgument, OsName};
+use helixlauncher_meta::util::GradleSpecifier;
 use indexmap::{IndexMap, IndexSet};
-use lazy_static::lazy_static;
 use maven_version::Maven3ArtifactVersion;
-use regex::{Captures, Regex};
+use regex::{Captures, regex};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
 use serde_with::{OneOrMany, serde_as};
 use sha1::{Digest, Sha1};
-
-use helixlauncher_meta as helix;
-use helixlauncher_meta::component::OsName;
-use helixlauncher_meta::util::GradleSpecifier;
 
 #[derive(Deserialize, Debug, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
@@ -226,8 +224,9 @@ pub struct MojangVersion {
 }
 
 mod rules {
-	use super::{OsName, Rule, RuleAction};
 	use thiserror::Error;
+
+	use super::{OsName, Rule, RuleAction};
 
 	#[derive(Error, Debug)]
 	pub enum Error {
@@ -378,12 +377,11 @@ pub fn process_version(
 			"Multiple rules not handled currently"
 		);
 		if library.name.artifact.contains("log4j") {
-			lazy_static! {
-				static ref OLDEST_UPGRADE_VERSION: Maven3ArtifactVersion<'static> =
-					Maven3ArtifactVersion::new("2.8.0");
-				static ref NEWEST_UPGRADE_VERSION: Maven3ArtifactVersion<'static> =
-					Maven3ArtifactVersion::new("2.17.0");
-			}
+			static OLDEST_UPGRADE_VERSION: LazyLock<Maven3ArtifactVersion<'_>> =
+				LazyLock::new(|| Maven3ArtifactVersion::new("2.8.0"));
+			static NEWEST_UPGRADE_VERSION: LazyLock<Maven3ArtifactVersion<'_>> =
+				LazyLock::new(|| Maven3ArtifactVersion::new("2.17.0"));
+
 			let parsed_version = Maven3ArtifactVersion::new(&library.name.version);
 			let mut changed_log4j = false;
 			if *OLDEST_UPGRADE_VERSION <= parsed_version && parsed_version < *NEWEST_UPGRADE_VERSION
@@ -555,29 +553,28 @@ pub fn process_version(
 	}
 
 	fn remap_vars<'a>(s: &'a str, version: &MojangVersion) -> Cow<'a, str> {
-		lazy_static! {
-			static ref VAR_PATTERN: Regex = Regex::new("(\\$\\{[a-zA-Z0-9_]+\\})").unwrap();
-		}
-		VAR_PATTERN.replace_all(s, |c: &Captures<'_>| match c.get(1).unwrap().as_str() {
-			"${auth_access_token}" => "${user.token}",
-			"${auth_player_name}" => "${user.name}",
-			"${version_name}" => "${instance.minecraft_version}",
-			"${game_directory}" => "${instance.game_dir}",
-			"${assets_root}" => "${instance.assets_dir}",
-			"${assets_index_name}" => "${instance.assets_index_name}",
-			"${auth_uuid}" => "${user.uuid}",
-			"${clientid}" => "",                  // TODO
-			"${auth_xuid}" => "",                 // TODO
-			"${auth_session}" => "${user.token}", // TODO: is this really just the token?
-			"${user_type}" => "${user.type}",     // TODO: what is this?
-			"${version_type}" => version.version_type.as_str(),
-			"${resolution_width}" => "${window.width}",
-			"${resolution_height}" => "${window.height}",
-			"${user_properties}" => "{}", // was used for twitch integration which is no longer a thing
-			"${game_assets}" => "${instance.virtual_assets_dir}",
-			"${quickPlaySingleplayer}" => "${launch.world}",
-			"${quickPlayMultiplayer}" => "${launch.server}",
-			_ => panic!("{} not supported", s),
+		regex!("(\\$\\{[a-zA-Z0-9_]+\\})").replace_all(s, |c: &Captures<'_>| {
+			match c.get(1).unwrap().as_str() {
+				"${auth_access_token}" => "${user.token}",
+				"${auth_player_name}" => "${user.name}",
+				"${version_name}" => "${instance.minecraft_version}",
+				"${game_directory}" => "${instance.game_dir}",
+				"${assets_root}" => "${instance.assets_dir}",
+				"${assets_index_name}" => "${instance.assets_index_name}",
+				"${auth_uuid}" => "${user.uuid}",
+				"${clientid}" => "",                  // TODO
+				"${auth_xuid}" => "",                 // TODO
+				"${auth_session}" => "${user.token}", // TODO: is this really just the token?
+				"${user_type}" => "${user.type}",     // TODO: what is this?
+				"${version_type}" => version.version_type.as_str(),
+				"${resolution_width}" => "${window.width}",
+				"${resolution_height}" => "${window.height}",
+				"${user_properties}" => "{}", // was used for twitch integration which is no longer a thing
+				"${game_assets}" => "${instance.virtual_assets_dir}",
+				"${quickPlaySingleplayer}" => "${launch.world}",
+				"${quickPlayMultiplayer}" => "${launch.server}",
+				_ => panic!("{} not supported", s),
+			}
 		})
 	}
 

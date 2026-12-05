@@ -9,10 +9,8 @@ use std::path::Path;
 use std::{cmp, fs};
 
 use anyhow::{Context, Result, ensure};
-
 use helixlauncher_meta as helix;
-use lazy_static::lazy_static;
-use regex::Regex;
+use regex::regex;
 
 use crate::mojang;
 
@@ -43,10 +41,6 @@ pub fn process() -> Result<()> {
 
 fn process_version(file: &fs::DirEntry, out_base: &Path) -> Result<helix::component::Component> {
 	// FIXME: this doesn't support like anything other than 1.12.2 and some more recent older versions
-	lazy_static! {
-		static ref VERSION_PATTERN: Regex =
-			Regex::new("^(?:[0-9.]+-forge-|[0-9.]+-Forge)(?P<forge_version>[0-9.]+)$").unwrap();
-	}
 	let mut archive = zip::ZipArchive::new(std::fs::File::open(file.path())?)?;
 
 	let file = std::io::BufReader::new(archive.by_name("version.json")?);
@@ -60,7 +54,7 @@ fn process_version(file: &fs::DirEntry, out_base: &Path) -> Result<helix::compon
 	let minecraft_version = version
 		.inherits_from
 		.with_context(|| "Minecraft version missing")?;
-	let m = VERSION_PATTERN
+	let m = regex!("^(?:[0-9.]+-forge-|[0-9.]+-Forge)(?P<forge_version>[0-9.]+)$")
 		.captures(&version.id)
 		.with_context(|| format!("Could not extract Forge version from {}", version.id))?;
 	let forge_version = m.name("forge_version").unwrap().as_str();

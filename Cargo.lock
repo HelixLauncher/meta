@@ -558,7 +558,6 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 name = "helixlauncher-meta"
 version = "0.1.0"
 dependencies = [
- "cfg-if",
  "chrono",
  "serde",
  "serde_with",
@@ -575,7 +574,6 @@ dependencies = [
  "futures",
  "helixlauncher-meta",
  "indexmap 2.14.2",
- "lazy_static",
  "maven-version-rs",
  "regex",
  "reqwest",
@@ -1046,12 +1044,6 @@ dependencies = [
  "futures-util",
  "wasm-bindgen",
 ]
-
-[[package]]
-name = "lazy_static"
-version = "1.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libc"
