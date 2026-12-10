@@ -44,7 +44,7 @@ impl Display for Hash {
 	}
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Download {
 	pub name: GradleSpecifier,
 	pub url: String,
@@ -84,7 +84,7 @@ pub struct Platform {
 	pub arch: Option<Arch>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Hash, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, Hash, PartialEq, Eq)]
 pub struct Native {
 	pub name: GradleSpecifier,
 	pub platform: Platform,
@@ -92,7 +92,7 @@ pub struct Native {
 	pub exclusions: Vec<String>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Hash, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, Hash, PartialEq, Eq)]
 #[serde(untagged)]
 pub enum ConditionalClasspathEntry {
 	All(GradleSpecifier),
@@ -102,7 +102,13 @@ pub enum ConditionalClasspathEntry {
 	},
 }
 
-#[derive(Serialize, Deserialize, Debug)]
+impl From<GradleSpecifier> for ConditionalClasspathEntry {
+	fn from(value: GradleSpecifier) -> Self {
+		Self::All(value)
+	}
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Assets {
 	pub id: String,
 	pub url: String,
@@ -123,7 +129,7 @@ pub enum ConditionFeature {
 }
 
 // TODO: this feels a bit hacky?
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(untagged)]
 pub enum MinecraftArgument {
 	Always(String),
@@ -134,7 +140,7 @@ pub enum MinecraftArgument {
 }
 
 #[skip_serializing_none]
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct Component {
 	pub format_version: u32,

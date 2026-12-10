@@ -11,7 +11,7 @@ use super::component;
 
 pub type Index = Vec<IndexEntry>;
 
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct IndexEntry {
 	pub version: String,
 	pub release_time: DateTime<Utc>,

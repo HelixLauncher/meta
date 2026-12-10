@@ -25,6 +25,8 @@ use serde::de::IgnoredAny;
 use serde_with::{OneOrMany, serde_as};
 use sha1::{Digest, Sha1};
 
+use crate::CONCURRENT_FETCH_LIMIT;
+
 #[derive(Deserialize, Debug, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
 enum VersionType {
@@ -268,9 +270,7 @@ mod rules {
 	}
 }
 
-const CONCURRENT_FETCH_LIMIT: Option<usize> = Some(5);
-
-pub async fn fetch(client: &reqwest::Client) -> Result<()> {
+pub async fn fetch(client: reqwest::Client) -> Result<()> {
 	let version_base = Path::new("upstream/mojang/versions");
 	fs::create_dir_all(version_base)?;
 
@@ -283,8 +283,8 @@ pub async fn fetch(client: &reqwest::Client) -> Result<()> {
 
 	futures::stream::iter(version_manifest.versions)
 		.map(Ok)
-		.try_for_each_concurrent(CONCURRENT_FETCH_LIMIT, |v| async move {
-			fetch_version(client, version_base, v).await
+		.try_for_each_concurrent(CONCURRENT_FETCH_LIMIT, async |v| {
+			fetch_version(&client, version_base, v).await
 		})
 		.await
 }
@@ -311,7 +311,7 @@ async fn fetch_version(
 	Ok(())
 }
 
-pub fn process() -> Result<()> {
+pub fn process() -> Result<helix::index::Index> {
 	let version_base = Path::new("upstream/mojang/versions");
 	let out_base = Path::new("out/net.minecraft");
 	fs::create_dir_all(out_base)?;
@@ -332,7 +332,7 @@ pub fn process() -> Result<()> {
 		serde_json::to_string_pretty(&index)?,
 	)?;
 
-	Ok(())
+	Ok(index)
 }
 
 pub fn process_version(

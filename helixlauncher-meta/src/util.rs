@@ -38,6 +38,18 @@ pub enum GradleParseError {
 	VersionMissing(String),
 }
 
+impl GradleSpecifier {
+	pub fn new(group: String, artifact: String, version: String) -> Self {
+		Self {
+			group,
+			artifact,
+			version,
+			classifier: None,
+			extension: String::from("jar"),
+		}
+	}
+}
+
 impl FromStr for GradleSpecifier {
 	type Err = GradleParseError;
 
